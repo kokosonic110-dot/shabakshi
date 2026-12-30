@@ -4,6 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>الشبكشي | المولد الكهربائي</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#10281f">
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
 </script>
@@ -17,15 +20,25 @@ canvas{display:block;width:100%;touch-action:none}
 button{border:0;border-radius:8px;background:#2f7d62;color:#fff;padding:11px 14px;margin:4px;font-size:15px}
 .board{border:6px solid #8a6a45;border-radius:8px;padding:8px 14px;margin:12px 0;text-align:right;min-height:130px}
 #graph{height:110px;background:#0a1c15;border-radius:8px}
+#splash{position:fixed;inset:0;z-index:9;background:#10281f;display:flex;flex-direction:column;justify-content:center;align-items:center}
+#splash h1{font-size:64px}
+#start{background:#ffcc66;color:#10281f;font-size:22px;font-weight:bold;padding:14px 40px}
+@media (orientation:landscape){body{max-width:none;display:grid;grid-template-columns:3fr 2fr;gap:0 10px;align-content:start}
+#stage{position:sticky;top:6px;align-self:start;grid-row:1/span 3}#viewer{height:calc(100vh - 80px)}}
 </style>
 </head>
 <body>
-<h1>الشبكشي</h1>
-<div>المولد الكهربائي (AC) - الصف الثالث الثانوي</div>
+<div id="splash"><h1>الشبكشي</h1><p>المولد الكهربائي ثلاثي الأبعاد<br>الصف الثالث الثانوي</p><button id="start">ابدأ</button></div>
+<div id="stage">
 <p id="status">جاري تجهيز المجسم... (محتاج إنترنت)</p>
 <div id="viewer"></div>
 <button id="play">إيقاف الحركة</button>
+<button id="mode">حوّل إلى DC</button>
+<button id="full">ملء الشاشة</button>
 <button id="cover">إخفاء الغطاء</button>
+</div>
+<div>
+<h3 style="margin:4px;color:#ffcc66">الشبكشي</h3>
 <div><label>السرعة <input id="speed" type="range" min="0" max="3" step="0.1" value="1"></label></div>
 <div>
 <button data-part="coil">الملف</button>
@@ -33,13 +46,16 @@ button{border:0;border-radius:8px;background:#2f7d62;color:#fff;padding:11px 14p
 <button data-part="shaft">المحور</button>
 <button data-part="rings">الحلقتان</button>
 <button data-part="brushes">الفرشتان</button>
+<button id="quiz">اختبر نفسك</button>
 </div>
 <div class="board">
 <h3 id="title">السبورة</h3>
 <p id="text">حرك المجسم بإصبعك، ثم اختر أي جزء لمعرفة وظيفته.</p>
+<div id="answers"></div>
 </div>
 <p>منحنى القوة الدافعة المستحثة مع الزمن</p>
 <canvas id="graph" width="600" height="110"></canvas>
+</div>
 
 <script type="module">
 import * as THREE from "three";
@@ -88,11 +104,14 @@ add("coil",rotor,box(0.1,1.8,0.1),C,0.8,0,0);
 add("coil",rotor,box(0.62,0.1,0.1),C,-0.49,0.9,0);
 add("coil",rotor,box(0.62,0.1,0.1),C,0.49,0.9,0);
 add("coil",rotor,cyl(0.04,0.3),C,-0.2,1.03,0);
-add("coil",rotor,cyl(0.04,0.55),C,0.2,1.16,0);
-add("rings",rotor,cyl(0.3,0.14),0xe0b050,0,1.15,0);
-add("rings",rotor,cyl(0.3,0.14),0xe0b050,0,1.45,0);
+const lead=add("coil",rotor,cyl(0.04,0.55),C,0.2,1.16,0);
+const slip=[1.15,1.45].map(y=>add("rings",rotor,cyl(0.3,0.14),0xe0b050,0,y,0));
+const split=[0,1].map(i=>add("rings",rotor,new THREE.CylinderGeometry(0.3,0.3,0.18,32,1,false,i*Math.PI+0.15,Math.PI-0.3),0xe0b050,0,1.15,0));
+split.forEach(m=>m.visible=false);
+const bulb=add(null,scene,new THREE.SphereGeometry(0.28,24,16),0xfff2b0,0,2.3,0);
+add(null,scene,cyl(0.13,0.22),0x999999,0,1.98,0);
 add("brushes",scene,box(0.26,0.16,0.3),0x555b66,0.43,1.15,0);
-add("brushes",scene,box(0.26,0.16,0.3),0x555b66,-0.43,1.45,0);
+const brush2=add("brushes",scene,box(0.26,0.16,0.3),0x555b66,-0.43,1.45,0);
 // خطوط المجال من الشمالي (الأحمر) إلى الجنوبي (الأزرق)
 for(const y of [-0.6,0,0.6])for(const z of [-0.5,0.5])
   scene.add(new THREE.ArrowHelper(new THREE.Vector3(1,0,0),new THREE.Vector3(-1.3,y,z),2.6,0x7fe0c0,0.2,0.12));
@@ -109,8 +128,9 @@ const info={
 };
 document.querySelectorAll("[data-part]").forEach(b=>b.onclick=()=>{
   const key=b.dataset.part;
+  $("answers").innerHTML="";
   $("title").textContent=info[key][0];
-  $("text").textContent=info[key][1];
+  $("text").textContent=dc&&key==="rings"?"المقوّم المعدني: نصفا أسطوانة معزولان، يتبادلان الفرشتين كل نصف دورة فيخرج التيار موحد الاتجاه.":dc&&key==="brushes"?"ثابتتان وتلامسان نصفي المقوّم، فتنقلان تياراً موحد الاتجاه إلى الدائرة الخارجية.":info[key][1];
   Object.values(parts).flat().forEach(m=>m.material.emissive.set(0));
   parts[key].forEach(m=>m.material.emissive.set(0x777700));
 });
@@ -120,6 +140,49 @@ $("play").onclick=e=>{running=!running;e.target.textContent=running?"إيقاف 
 $("speed").oninput=e=>speed=Number(e.target.value);
 $("cover").onclick=e=>{cover.visible=!cover.visible;e.target.textContent=cover.visible?"إخفاء الغطاء":"إظهار الغطاء"};
 
+let dc=false;
+$("mode").onclick=e=>{
+  dc=!dc;
+  e.target.textContent=dc?"حوّل إلى AC":"حوّل إلى DC";
+  slip.forEach(m=>m.visible=!dc);split.forEach(m=>m.visible=dc);
+  brush2.position.y=dc?1.15:1.45;
+  lead.scale.y=dc?0.52:1;lead.position.y=dc?1.03:1.16;
+  $("answers").innerHTML="";
+  $("title").textContent=dc?"مولد التيار موحد الاتجاه":"مولد التيار المتردد";
+  $("text").textContent=dc?"استبدلنا الحلقتين بمقوّم معدني. لاحظ المنحنى: التيار لا يعكس اتجاهه لكن قيمته تتغير.":"حلقتا انزلاق، والتيار يعكس اتجاهه كل نصف دورة.";
+  draw();
+};
+$("start").onclick=()=>{$("splash").remove()};
+$("full").onclick=async()=>{
+  try{
+    if(document.fullscreenElement){await document.exitFullscreen();return}
+    await document.documentElement.requestFullscreen();
+    await screen.orientation.lock("landscape");
+  }catch(e){}
+};
+const Q=[
+ ["متى تكون emf المستحثة نهاية عظمى؟",["مستوى الملف موازٍ للمجال","مستوى الملف عمودي على المجال"],0],
+ ["ما الذي يجعل التيار موحد الاتجاه؟",["حلقتا الانزلاق","المقوّم المعدني"],1],
+ ["إذا تضاعفت سرعة دوران الملف فإن emf العظمى",["تتضاعف","تقل للنصف"],0],
+ ["كم مرة يعكس التيار المتردد اتجاهه في الدورة الواحدة؟",["مرة","مرتين"],1]
+];
+let n=0,score=0;
+function ask(){
+  const a=$("answers");a.innerHTML="";
+  if(n===Q.length){$("title").textContent="النتيجة";$("text").textContent=score+" من "+Q.length;return}
+  $("title").textContent="سؤال "+(n+1);$("text").textContent=Q[n][0];
+  Q[n][1].forEach((t,i)=>{
+    const b=document.createElement("button");b.textContent=t;
+    b.onclick=()=>{
+      const ok=i===Q[n][2];if(ok)score++;
+      $("text").textContent=ok?"إجابة صحيحة":"الصحيح: "+Q[n][1][Q[n][2]];
+      a.innerHTML="";n++;
+      const next=document.createElement("button");next.textContent="التالي";next.onclick=ask;a.appendChild(next);
+    };
+    a.appendChild(b);
+  });
+}
+$("quiz").onclick=()=>{n=0;score=0;ask()};
 const g=$("graph").getContext("2d");
 function draw(){
   g.clearRect(0,0,600,110);
@@ -129,7 +192,8 @@ function draw(){
   g.beginPath();
   // أقصى emf عندما يكون مستوى الملف موازياً للمجال
   for(let x=0;x<=600;x+=4){
-    const y=55-45*(speed/3)*Math.cos(angle-(600-x)/40);
+    const v=Math.cos(angle-(600-x)/40);
+    const y=55-45*(speed/3)*(dc?Math.abs(v):v);
     x?g.lineTo(x,y):g.moveTo(x,y);
   }
   g.stroke();
@@ -145,6 +209,8 @@ renderer.setAnimationLoop(now=>{
   const dt=Math.min((now-last)/1000,0.1);
   last=now;
   if(running&&speed>0){angle+=dt*speed*1.2;rotor.rotation.y=angle;draw()}
+  const glow=running?Math.abs(Math.cos(angle))*speed/3:0;
+  bulb.material.emissive.setRGB(glow,glow*0.8,glow*0.2);
   renderer.render(scene,camera);
 });
 draw();
