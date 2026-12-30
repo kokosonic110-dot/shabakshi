@@ -1,1 +1,153 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>الشبكشي | المولد الكهربائي</title>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
+</script>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:800px;padding:12px;font-family:sans-serif;background:#10281f;color:#f2f5ee;text-align:center}
+h1{margin:4px;color:#ffcc66}
+p{line-height:1.8}
+#viewer{height:360px;border:3px solid #8a6a45;border-radius:12px;overflow:hidden}
+canvas{display:block;width:100%;touch-action:none}
+button{border:0;border-radius:8px;background:#2f7d62;color:#fff;padding:11px 14px;margin:4px;font-size:15px}
+.board{border:6px solid #8a6a45;border-radius:8px;padding:8px 14px;margin:12px 0;text-align:right;min-height:130px}
+#graph{height:110px;background:#0a1c15;border-radius:8px}
+</style>
+</head>
+<body>
+<h1>الشبكشي</h1>
+<div>المولد الكهربائي (AC) - الصف الثالث الثانوي</div>
+<p id="status">جاري تجهيز المجسم... (محتاج إنترنت)</p>
+<div id="viewer"></div>
+<button id="play">إيقاف الحركة</button>
+<button id="cover">إخفاء الغطاء</button>
+<div><label>السرعة <input id="speed" type="range" min="0" max="3" step="0.1" value="1"></label></div>
+<div>
+<button data-part="coil">الملف</button>
+<button data-part="magnet">المغناطيس</button>
+<button data-part="shaft">المحور</button>
+<button data-part="rings">الحلقتان</button>
+<button data-part="brushes">الفرشتان</button>
+</div>
+<div class="board">
+<h3 id="title">السبورة</h3>
+<p id="text">حرك المجسم بإصبعك، ثم اختر أي جزء لمعرفة وظيفته.</p>
+</div>
+<p>منحنى القوة الدافعة المستحثة مع الزمن</p>
+<canvas id="graph" width="600" height="110"></canvas>
 
+<script type="module">
+import * as THREE from "three";
+import {OrbitControls} from "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js";
+
+const $=id=>document.getElementById(id);
+const viewer=$("viewer");
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x0a1c15);
+const camera=new THREE.PerspectiveCamera(45,1,0.1,100);
+camera.position.set(3,3.5,8);
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+viewer.appendChild(renderer.domElement);
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.minDistance=4;
+controls.maxDistance=14;
+scene.add(new THREE.AmbientLight(0xffffff,1.6));
+const light=new THREE.DirectionalLight(0xffffff,2);
+light.position.set(4,7,6);
+scene.add(light);
+
+const mat=c=>new THREE.MeshStandardMaterial({color:c,metalness:0.4,roughness:0.4});
+const rotor=new THREE.Group();
+scene.add(rotor);
+const parts={coil:[],magnet:[],shaft:[],rings:[],brushes:[]};
+function add(part,parent,geo,color,x,y,z){
+  const m=new THREE.Mesh(geo,mat(color));
+  m.position.set(x,y,z);
+  parent.add(m);
+  if(part)parts[part].push(m);
+  return m;
+}
+const box=(a,b,c)=>new THREE.BoxGeometry(a,b,c);
+const cyl=(r,h)=>new THREE.CylinderGeometry(r,r,h,32);
+
+add(null,scene,box(4.4,0.2,2.4),0x8a6a45,0,-1.65,0);
+add("magnet",scene,box(0.7,2.2,1.8),0xd8434e,-1.65,0,0);
+add("magnet",scene,box(0.7,2.2,1.8),0x2f6fd6,1.65,0,0);
+add("shaft",rotor,cyl(0.08,3.4),0xb8c2cc,0,0,0);
+// الملف وطرفاه المتصلان بالحلقتين
+const C=0xff922e;
+add("coil",rotor,box(1.6,0.1,0.1),C,0,-0.9,0);
+add("coil",rotor,box(0.1,1.8,0.1),C,-0.8,0,0);
+add("coil",rotor,box(0.1,1.8,0.1),C,0.8,0,0);
+add("coil",rotor,box(0.62,0.1,0.1),C,-0.49,0.9,0);
+add("coil",rotor,box(0.62,0.1,0.1),C,0.49,0.9,0);
+add("coil",rotor,cyl(0.04,0.3),C,-0.2,1.03,0);
+add("coil",rotor,cyl(0.04,0.55),C,0.2,1.16,0);
+add("rings",rotor,cyl(0.3,0.14),0xe0b050,0,1.15,0);
+add("rings",rotor,cyl(0.3,0.14),0xe0b050,0,1.45,0);
+add("brushes",scene,box(0.26,0.16,0.3),0x555b66,0.43,1.15,0);
+add("brushes",scene,box(0.26,0.16,0.3),0x555b66,-0.43,1.45,0);
+// خطوط المجال من الشمالي (الأحمر) إلى الجنوبي (الأزرق)
+for(const y of [-0.6,0,0.6])for(const z of [-0.5,0.5])
+  scene.add(new THREE.ArrowHelper(new THREE.Vector3(1,0,0),new THREE.Vector3(-1.3,y,z),2.6,0x7fe0c0,0.2,0.12));
+
+const cover=new THREE.LineSegments(new THREE.EdgesGeometry(box(4.5,3.5,2.5)),new THREE.LineBasicMaterial({color:0x9fd8c4}));
+scene.add(cover);
+
+const info={
+  coil:["الملف","يدور داخل المجال المغناطيسي فيتغير الفيض الذي يقطعه، فتتولد فيه قوة دافعة مستحثة: emf = NBAω sin θ، حيث θ الزاوية بين العمودي على الملف والمجال."],
+  magnet:["المغناطيس","قطبان يصنعان المجال المغناطيسي، واتجاه خطوطه خارج المغناطيس من الشمالي (الأحمر) إلى الجنوبي (الأزرق)."],
+  shaft:["المحور","ينقل الحركة الميكانيكية إلى الملف فيدور."],
+  rings:["حلقتا الانزلاق","كل حلقة متصلة بأحد طرفي الملف وتدور معه."],
+  brushes:["الفرشتان","ثابتتان وتلامسان الحلقتين، فتنقلان التيار المتردد إلى الدائرة الخارجية."]
+};
+document.querySelectorAll("[data-part]").forEach(b=>b.onclick=()=>{
+  const key=b.dataset.part;
+  $("title").textContent=info[key][0];
+  $("text").textContent=info[key][1];
+  Object.values(parts).flat().forEach(m=>m.material.emissive.set(0));
+  parts[key].forEach(m=>m.material.emissive.set(0x777700));
+});
+
+let running=true,speed=1,angle=0,last=performance.now();
+$("play").onclick=e=>{running=!running;e.target.textContent=running?"إيقاف الحركة":"تشغيل الحركة"};
+$("speed").oninput=e=>speed=Number(e.target.value);
+$("cover").onclick=e=>{cover.visible=!cover.visible;e.target.textContent=cover.visible?"إخفاء الغطاء":"إظهار الغطاء"};
+
+const g=$("graph").getContext("2d");
+function draw(){
+  g.clearRect(0,0,600,110);
+  g.strokeStyle="#557066";g.lineWidth=1;
+  g.beginPath();g.moveTo(0,55);g.lineTo(600,55);g.stroke();
+  g.strokeStyle="#ffcc66";g.lineWidth=3;
+  g.beginPath();
+  // أقصى emf عندما يكون مستوى الملف موازياً للمجال
+  for(let x=0;x<=600;x+=4){
+    const y=55-45*(speed/3)*Math.cos(angle-(600-x)/40);
+    x?g.lineTo(x,y):g.moveTo(x,y);
+  }
+  g.stroke();
+}
+new ResizeObserver(()=>{
+  renderer.setSize(viewer.clientWidth,viewer.clientHeight);
+  camera.aspect=viewer.clientWidth/viewer.clientHeight;
+  camera.updateProjectionMatrix();
+}).observe(viewer);
+
+$("status").textContent="";
+renderer.setAnimationLoop(now=>{
+  const dt=Math.min((now-last)/1000,0.1);
+  last=now;
+  if(running&&speed>0){angle+=dt*speed*1.2;rotor.rotation.y=angle;draw()}
+  renderer.render(scene,camera);
+});
+draw();
+</script>
+</body>
+</html>
