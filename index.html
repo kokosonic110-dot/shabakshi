@@ -1,219 +1,260 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>الشبكشي | المولد الكهربائي</title>
-<link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon-192.png">
-<meta name="theme-color" content="#10281f">
-<script type="importmap">
-{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
-</script>
-<style>
-*{box-sizing:border-box}
-body{margin:0 auto;max-width:800px;padding:12px;font-family:sans-serif;background:#10281f;color:#f2f5ee;text-align:center}
-h1{margin:4px;color:#ffcc66}
-p{line-height:1.8}
-#viewer{height:360px;border:3px solid #8a6a45;border-radius:12px;overflow:hidden}
-canvas{display:block;width:100%;touch-action:none}
-button{border:0;border-radius:8px;background:#2f7d62;color:#fff;padding:11px 14px;margin:4px;font-size:15px}
-.board{border:6px solid #8a6a45;border-radius:8px;padding:8px 14px;margin:12px 0;text-align:right;min-height:130px}
-#graph{height:110px;background:#0a1c15;border-radius:8px}
-#splash{position:fixed;inset:0;z-index:9;background:#10281f;display:flex;flex-direction:column;justify-content:center;align-items:center}
-#splash h1{font-size:64px}
-#start{background:#ffcc66;color:#10281f;font-size:22px;font-weight:bold;padding:14px 40px}
-@media (orientation:landscape){body{max-width:none;display:grid;grid-template-columns:3fr 2fr;gap:0 10px;align-content:start}
-#stage{position:sticky;top:6px;align-self:start;grid-row:1/span 3}#viewer{height:calc(100vh - 80px)}}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b192c" />
+  <title>كيرلس أشرف - مختبر الباب الثالث</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-dark: #091322;
+      --panel: #102138;
+      --accent: #38bdf8;
+      --gold: #fbbf24;
+      --text: #e2e8f0;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Cairo", sans-serif;
+      background: var(--bg-dark);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    #splash {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      background:
+        radial-gradient(circle at center, rgba(56, 189, 248, 0.18), rgba(9, 19, 34, 0.94) 70%),
+        url("https://upload.wikimedia.org/wikipedia/commons/thumb/d/d4/Michael_Faraday_by_Thomas_Phillips_%28cropped%29.jpg/480px-Michael_Faraday_by_Thomas_Phillips_%28cropped%29.jpg") center/cover no-repeat;
+      text-align: center;
+      padding: 24px;
+    }
+    .brand-title {
+      font-size: clamp(2.1rem, 6vw, 3.6rem);
+      font-weight: 900;
+      color: #fff;
+      text-shadow: 0 0 22px rgba(56, 189, 248, 0.85), 0 0 42px rgba(251, 191, 36, 0.45);
+      animation: pulseGlow 2.4s ease-in-out infinite alternate;
+    }
+    @keyframes pulseGlow {
+      from { transform: scale(0.98); filter: brightness(0.95); }
+      to { transform: scale(1.03); filter: brightness(1.15); }
+    }
+    .btn {
+      background: linear-gradient(135deg, #0284c7, #38bdf8);
+      color: #061220;
+      border: none;
+      border-radius: 12px;
+      padding: 12px 24px;
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 20px;
+      background: var(--panel);
+      border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+    }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+    .tab {
+      background: #172d4b;
+      color: var(--text);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-family: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .tab.active { background: var(--accent); color: #061220; border-color: var(--accent); }
+    main {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr;
+      gap: 16px;
+      padding: 16px;
+    }
+    @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--panel);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 16px;
+      padding: 18px;
+    }
+    #viewer {
+      width: 100%;
+      height: 380px;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #0d1d33;
+      position: relative;
+    }
+    .controls { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; align-items: center; }
+    .quiz-item { margin-top: 12px; padding: 12px; border-radius: 12px; background: #152946; }
+    .quiz-item button { margin-top: 8px; }
+    .solution { margin-top: 8px; color: var(--gold); font-size: 0.95rem; display: none; }
+  </style>
 </head>
 <body>
-<div id="splash"><h1>الشبكشي</h1><p>المولد الكهربائي ثلاثي الأبعاد<br>الصف الثالث الثانوي</p><button id="start">ابدأ</button></div>
-<div id="stage">
-<p id="status">جاري تجهيز المجسم... (محتاج إنترنت)</p>
-<div id="viewer"></div>
-<button id="play">إيقاف الحركة</button>
-<button id="mode">حوّل إلى DC</button>
-<button id="full">ملء الشاشة</button>
-<button id="cover">إخفاء الغطاء</button>
-</div>
-<div>
-<h3 style="margin:4px;color:#ffcc66">الشبكشي</h3>
-<div><label>السرعة <input id="speed" type="range" min="0" max="3" step="0.1" value="1"></label></div>
-<div>
-<button data-part="coil">الملف</button>
-<button data-part="magnet">المغناطيس</button>
-<button data-part="shaft">المحور</button>
-<button data-part="rings">الحلقتان</button>
-<button data-part="brushes">الفرشتان</button>
-<button id="quiz">اختبر نفسك</button>
-</div>
-<div class="board">
-<h3 id="title">السبورة</h3>
-<p id="text">حرك المجسم بإصبعك، ثم اختر أي جزء لمعرفة وظيفته.</p>
-<div id="answers"></div>
-</div>
-<p>منحنى القوة الدافعة المستحثة مع الزمن</p>
-<canvas id="graph" width="600" height="110"></canvas>
-</div>
+  <div id="splash">
+    <div class="brand-title">كيرلس أشرف</div>
+    <p>مختبر الباب الثالث التفاعلي — الحث الكهرومغناطيسي (مايكل فاراداي)</p>
+    <button class="btn" id="enterBtn">دخول المختبر (ملء الشاشة)</button>
+  </div>
 
-<script type="module">
-import * as THREE from "three";
-import {OrbitControls} from "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js";
+  <header>
+    <div><strong>كيرلس أشرف</strong> — مختبر الباب الثالث</div>
+    <div class="tabs" id="deviceTabs">
+      <button class="tab active" data-device="generator">المولد (الدينامو)</button>
+      <button class="tab" data-device="transformer">المحول الكهربائي</button>
+      <button class="tab" data-device="motor">المحرك الكهربائي</button>
+      <button class="tab" data-device="faraday">تجربة فاراداي</button>
+    </div>
+    <button class="tab" id="fsBtn">ملء الشاشة</button>
+  </header>
 
-const $=id=>document.getElementById(id);
-const viewer=$("viewer");
-const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x0a1c15);
-const camera=new THREE.PerspectiveCamera(45,1,0.1,100);
-camera.position.set(3,3.5,8);
-const renderer=new THREE.WebGLRenderer({antialias:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
-viewer.appendChild(renderer.domElement);
-const controls=new OrbitControls(camera,renderer.domElement);
-controls.minDistance=4;
-controls.maxDistance=14;
-scene.add(new THREE.AmbientLight(0xffffff,1.6));
-const light=new THREE.DirectionalLight(0xffffff,2);
-light.position.set(4,7,6);
-scene.add(light);
+  <main>
+    <section class="card">
+      <div id="viewer"></div>
+      <div class="controls">
+        <button class="btn" id="toggleAnim">إيقاف / تشغيل</button>
+        <label>السرعة: <input type="range" id="speed" min="0" max="5" value="2" /></label>
+      </div>
+    </section>
 
-const mat=c=>new THREE.MeshStandardMaterial({color:c,metalness:0.4,roughness:0.4});
-const rotor=new THREE.Group();
-scene.add(rotor);
-const parts={coil:[],magnet:[],shaft:[],rings:[],brushes:[]};
-function add(part,parent,geo,color,x,y,z){
-  const m=new THREE.Mesh(geo,mat(color));
-  m.position.set(x,y,z);
-  parent.add(m);
-  if(part)parts[part].push(m);
-  return m;
-}
-const box=(a,b,c)=>new THREE.BoxGeometry(a,b,c);
-const cyl=(r,h)=>new THREE.CylinderGeometry(r,r,h,32);
+    <aside class="card">
+      <h2 id="boardTitle">المولد الكهربائي (الدينامو)</h2>
+      <p id="boardDesc" style="margin-top: 8px; line-height: 1.8;">
+        يحول الطاقة الميكانيكية إلى طاقة كهربائية مستحثة بناءً على قانون فاراداي وقاعدة لينز.
+      </p>
 
-add(null,scene,box(4.4,0.2,2.4),0x8a6a45,0,-1.65,0);
-add("magnet",scene,box(0.7,2.2,1.8),0xd8434e,-1.65,0,0);
-add("magnet",scene,box(0.7,2.2,1.8),0x2f6fd6,1.65,0,0);
-add("shaft",rotor,cyl(0.08,3.4),0xb8c2cc,0,0,0);
-// الملف وطرفاه المتصلان بالحلقتين
-const C=0xff922e;
-add("coil",rotor,box(1.6,0.1,0.1),C,0,-0.9,0);
-add("coil",rotor,box(0.1,1.8,0.1),C,-0.8,0,0);
-add("coil",rotor,box(0.1,1.8,0.1),C,0.8,0,0);
-add("coil",rotor,box(0.62,0.1,0.1),C,-0.49,0.9,0);
-add("coil",rotor,box(0.62,0.1,0.1),C,0.49,0.9,0);
-add("coil",rotor,cyl(0.04,0.3),C,-0.2,1.03,0);
-const lead=add("coil",rotor,cyl(0.04,0.55),C,0.2,1.16,0);
-const slip=[1.15,1.45].map(y=>add("rings",rotor,cyl(0.3,0.14),0xe0b050,0,y,0));
-const split=[0,1].map(i=>add("rings",rotor,new THREE.CylinderGeometry(0.3,0.3,0.18,32,1,false,i*Math.PI+0.15,Math.PI-0.3),0xe0b050,0,1.15,0));
-split.forEach(m=>m.visible=false);
-const bulb=add(null,scene,new THREE.SphereGeometry(0.28,24,16),0xfff2b0,0,2.3,0);
-add(null,scene,cyl(0.13,0.22),0x999999,0,1.98,0);
-add("brushes",scene,box(0.26,0.16,0.3),0x555b66,0.43,1.15,0);
-const brush2=add("brushes",scene,box(0.26,0.16,0.3),0x555b66,-0.43,1.45,0);
-// خطوط المجال من الشمالي (الأحمر) إلى الجنوبي (الأزرق)
-for(const y of [-0.6,0,0.6])for(const z of [-0.5,0.5])
-  scene.add(new THREE.ArrowHelper(new THREE.Vector3(1,0,0),new THREE.Vector3(-1.3,y,z),2.6,0x7fe0c0,0.2,0.12));
+      <div class="quiz-item">
+        <strong>سؤال 1:</strong> ما القاعدة المستخدمة لتحديد اتجاه التيار المستحث في سلك مستقيم؟
+        <div><button class="btn" onclick="toggleSol('s1')">إظهار الحل والخطوات</button></div>
+        <div class="solution" id="s1">القاعدة: فيلمنج لليد اليمنى — الإبهام للحركة، السبابة للمجال، والوسطى للتيار المستحث.</div>
+      </div>
 
-const cover=new THREE.LineSegments(new THREE.EdgesGeometry(box(4.5,3.5,2.5)),new THREE.LineBasicMaterial({color:0x9fd8c4}));
-scene.add(cover);
+      <div class="quiz-item">
+        <strong>سؤال 2:</strong> لماذا يُصنع قلب المحول الكهربائي من شرائح رقيقة معزولة؟
+        <div><button class="btn" onclick="toggleSol('s2')">إظهار الحل والخطوات</button></div>
+        <div class="solution" id="s2">لتقليل التيارات الدوامية وبالتالي تقليل الطاقة الحرارية المفقودة في القلب الحديدي.</div>
+      </div>
+    </aside>
+  </main>
 
-const info={
-  coil:["الملف","يدور داخل المجال المغناطيسي فيتغير الفيض الذي يقطعه، فتتولد فيه قوة دافعة مستحثة: emf = NBAω sin θ، حيث θ الزاوية بين العمودي على الملف والمجال."],
-  magnet:["المغناطيس","قطبان يصنعان المجال المغناطيسي، واتجاه خطوطه خارج المغناطيس من الشمالي (الأحمر) إلى الجنوبي (الأزرق)."],
-  shaft:["المحور","ينقل الحركة الميكانيكية إلى الملف فيدور."],
-  rings:["حلقتا الانزلاق","كل حلقة متصلة بأحد طرفي الملف وتدور معه."],
-  brushes:["الفرشتان","ثابتتان وتلامسان الحلقتين، فتنقلان التيار المتردد إلى الدائرة الخارجية."]
-};
-document.querySelectorAll("[data-part]").forEach(b=>b.onclick=()=>{
-  const key=b.dataset.part;
-  $("answers").innerHTML="";
-  $("title").textContent=info[key][0];
-  $("text").textContent=dc&&key==="rings"?"المقوّم المعدني: نصفا أسطوانة معزولان، يتبادلان الفرشتين كل نصف دورة فيخرج التيار موحد الاتجاه.":dc&&key==="brushes"?"ثابتتان وتلامسان نصفي المقوّم، فتنقلان تياراً موحد الاتجاه إلى الدائرة الخارجية.":info[key][1];
-  Object.values(parts).flat().forEach(m=>m.material.emissive.set(0));
-  parts[key].forEach(m=>m.material.emissive.set(0x777700));
-});
+  <script type="module">
+    import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
+    import { OrbitControls } from "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js";
 
-let running=true,speed=1,angle=0,last=performance.now();
-$("play").onclick=e=>{running=!running;e.target.textContent=running?"إيقاف الحركة":"تشغيل الحركة"};
-$("speed").oninput=e=>speed=Number(e.target.value);
-$("cover").onclick=e=>{cover.visible=!cover.visible;e.target.textContent=cover.visible?"إخفاء الغطاء":"إظهار الغطاء"};
+    const viewer = document.getElementById("viewer");
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0d1d33);
 
-let dc=false;
-$("mode").onclick=e=>{
-  dc=!dc;
-  e.target.textContent=dc?"حوّل إلى AC":"حوّل إلى DC";
-  slip.forEach(m=>m.visible=!dc);split.forEach(m=>m.visible=dc);
-  brush2.position.y=dc?1.15:1.45;
-  lead.scale.y=dc?0.52:1;lead.position.y=dc?1.03:1.16;
-  $("answers").innerHTML="";
-  $("title").textContent=dc?"مولد التيار موحد الاتجاه":"مولد التيار المتردد";
-  $("text").textContent=dc?"استبدلنا الحلقتين بمقوّم معدني. لاحظ المنحنى: التيار لا يعكس اتجاهه لكن قيمته تتغير.":"حلقتا انزلاق، والتيار يعكس اتجاهه كل نصف دورة.";
-  draw();
-};
-$("start").onclick=()=>{$("splash").remove()};
-$("full").onclick=async()=>{
-  try{
-    if(document.fullscreenElement){await document.exitFullscreen();return}
-    await document.documentElement.requestFullscreen();
-    await screen.orientation.lock("landscape");
-  }catch(e){}
-};
-const Q=[
- ["متى تكون emf المستحثة نهاية عظمى؟",["مستوى الملف موازٍ للمجال","مستوى الملف عمودي على المجال"],0],
- ["ما الذي يجعل التيار موحد الاتجاه؟",["حلقتا الانزلاق","المقوّم المعدني"],1],
- ["إذا تضاعفت سرعة دوران الملف فإن emf العظمى",["تتضاعف","تقل للنصف"],0],
- ["كم مرة يعكس التيار المتردد اتجاهه في الدورة الواحدة؟",["مرة","مرتين"],1]
-];
-let n=0,score=0;
-function ask(){
-  const a=$("answers");a.innerHTML="";
-  if(n===Q.length){$("title").textContent="النتيجة";$("text").textContent=score+" من "+Q.length;return}
-  $("title").textContent="سؤال "+(n+1);$("text").textContent=Q[n][0];
-  Q[n][1].forEach((t,i)=>{
-    const b=document.createElement("button");b.textContent=t;
-    b.onclick=()=>{
-      const ok=i===Q[n][2];if(ok)score++;
-      $("text").textContent=ok?"إجابة صحيحة":"الصحيح: "+Q[n][1][Q[n][2]];
-      a.innerHTML="";n++;
-      const next=document.createElement("button");next.textContent="التالي";next.onclick=ask;a.appendChild(next);
+    const camera = new THREE.PerspectiveCamera(45, viewer.clientWidth / viewer.clientHeight, 0.1, 100);
+    camera.position.set(4.5, 3.5, 6);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance" });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
+    renderer.setSize(viewer.clientWidth, viewer.clientHeight);
+    viewer.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+
+    scene.add(new THREE.AmbientLight(0xffffff, 1.4));
+    const dirLight = new THREE.DirectionalLight(0xffffff, 2);
+    dirLight.position.set(5, 8, 6);
+    scene.add(dirLight);
+
+    const rotor = new THREE.Group();
+    const coil = new THREE.Mesh(
+      new THREE.BoxGeometry(1.6, 1.8, 0.25),
+      new THREE.MeshStandardMaterial({ color: 0xff922e, metalness: 0.6, roughness: 0.35 })
+    );
+    rotor.add(coil);
+    scene.add(rotor);
+
+    const magN = new THREE.Mesh(new THREE.BoxGeometry(0.7, 2.1, 1.6), new THREE.MeshStandardMaterial({ color: 0xe13d48 }));
+    magN.position.x = -1.7;
+    const magS = new THREE.Mesh(new THREE.BoxGeometry(0.7, 2.1, 1.6), new THREE.MeshStandardMaterial({ color: 0x176bdb }));
+    magS.position.x = 1.7;
+    scene.add(magN, magS);
+
+    let running = true;
+    let speed = 0.02;
+
+    document.getElementById("toggleAnim").onclick = () => { running = !running; };
+    document.getElementById("speed").oninput = (e) => { speed = Number(e.target.value) * 0.01; };
+
+    const info = {
+      generator: ["المولد الكهربائي (الدينامو)", "يحول الطاقة الميكانيكية إلى طاقة كهربائية مستحثة بناءً على قانون فاراداي وقاعدة لينز."],
+      transformer: ["المحول الكهربائي", "يرفع أو يخفض الجهد المتردد بالحث المتبادل بين ملفين ابتدائي وثانوي."],
+      motor: ["المحرك الكهربائي", "يحول الطاقة الكهربائية إلى حركية بتأثير عزم الازدواج على ملف يمر به تيار."],
+      faraday: ["تجربة فاراداي", "تغير الفيض المغناطيسي خلال ملف يولد قوة دافعة كهربائية مستحثة."]
     };
-    a.appendChild(b);
-  });
-}
-$("quiz").onclick=()=>{n=0;score=0;ask()};
-const g=$("graph").getContext("2d");
-function draw(){
-  g.clearRect(0,0,600,110);
-  g.strokeStyle="#557066";g.lineWidth=1;
-  g.beginPath();g.moveTo(0,55);g.lineTo(600,55);g.stroke();
-  g.strokeStyle="#ffcc66";g.lineWidth=3;
-  g.beginPath();
-  // أقصى emf عندما يكون مستوى الملف موازياً للمجال
-  for(let x=0;x<=600;x+=4){
-    const v=Math.cos(angle-(600-x)/40);
-    const y=55-45*(speed/3)*(dc?Math.abs(v):v);
-    x?g.lineTo(x,y):g.moveTo(x,y);
-  }
-  g.stroke();
-}
-new ResizeObserver(()=>{
-  renderer.setSize(viewer.clientWidth,viewer.clientHeight);
-  camera.aspect=viewer.clientWidth/viewer.clientHeight;
-  camera.updateProjectionMatrix();
-}).observe(viewer);
 
-$("status").textContent="";
-renderer.setAnimationLoop(now=>{
-  const dt=Math.min((now-last)/1000,0.1);
-  last=now;
-  if(running&&speed>0){angle+=dt*speed*1.2;rotor.rotation.y=angle;draw()}
-  const glow=running?Math.abs(Math.cos(angle))*speed/3:0;
-  bulb.material.emissive.setRGB(glow,glow*0.8,glow*0.2);
-  renderer.render(scene,camera);
-});
-draw();
-</script>
+    document.querySelectorAll("#deviceTabs .tab").forEach((btn) => {
+      btn.onclick = () => {
+        document.querySelectorAll("#deviceTabs .tab").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        const [t, d] = info[btn.dataset.device];
+        document.getElementById("boardTitle").textContent = t;
+        document.getElementById("boardDesc").textContent = d;
+      };
+    });
+
+    function requestFS() {
+      const el = document.documentElement;
+      const req = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
+      if (req) req.call(el).catch(() => {});
+    }
+
+    document.getElementById("enterBtn").onclick = () => {
+      requestFS();
+      document.getElementById("splash").style.display = "none";
+    };
+    document.getElementById("fsBtn").onclick = requestFS;
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      if (running) rotor.rotation.y += speed;
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    new ResizeObserver(() => {
+      if (!viewer.clientWidth || !viewer.clientHeight) return;
+      camera.aspect = viewer.clientWidth / viewer.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(viewer.clientWidth, viewer.clientHeight);
+    }).observe(viewer);
+  </script>
+  <script>
+    function toggleSol(id) {
+      const el = document.getElementById(id);
+      el.style.display = el.style.display === "block" ? "none" : "block";
+    }
+  </script>
 </body>
 </html>
